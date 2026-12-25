@@ -1,6 +1,5 @@
-// mod discover;
-mod discover;
 mod movie;
+mod query;
 
-pub(crate) use discover::DiscoverMovieQuery;
 pub(crate) use movie::Movie;
+pub(crate) use query::DiscoverMovieQuery;

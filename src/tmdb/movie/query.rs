@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::api_query::ApiQuery;
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub(crate) struct DiscoverMovieQuery {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -85,24 +87,5 @@ pub(crate) struct DiscoverMovieQuery {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub year: Option<i32>,
 }
-//
-// const TMDB_DISCOVER_MOVIE_URL: &str = "https://api.themoviedb.org/3/discover/movie";
-// impl Movie {
-//     /// Calls the TMDB Discover Movie endpoint using a Bearer read-access token.
-//     pub async fn discover_movies(
-//         client: &reqwest::Client,
-//         bearer_token: &str,
-//         params: &DiscoverMovieParams,
-//     ) -> Result<Pagination<Vec<Movie>>, reqwest::Error> {
-//         let response = client
-//             .get(TMDB_DISCOVER_MOVIE_URL)
-//             .bearer_auth(bearer_token)
-//             .header(reqwest::header::ACCEPT, "application/json")
-//             .query(params)
-//             .send()
-//             .await?
-//             .error_for_status()?;
-//
-//         response.json().await
-//     }
-// }
+
+impl ApiQuery for DiscoverMovieQuery {}

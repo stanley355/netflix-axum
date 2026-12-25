@@ -1,7 +1,13 @@
 use reqwest;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
-use crate::envs::Envs;
+use crate::{
+    api_caches::{ApiCache, ApiCacheFilter, NewApiCache},
+    api_query::ApiQuery,
+    db::DbPool,
+    envs::Envs,
+    utils::build_url,
+};
 
 #[derive(Debug, Clone)]
 pub(super) enum TmdbApi {
@@ -16,10 +22,11 @@ impl TmdbApi {
     }
 
     pub(super) async fn get<Q: Serialize, R: DeserializeOwned>(
-        path: &'static str,
+        self,
         query: &Q,
     ) -> Result<R, reqwest::Error> {
         let client = reqwest::Client::new();
+        let path = self.get_path();
         let base_url = Envs::TmdbApiUrl.get().expect("missing TMDB_API_URL");
         let api_key = Envs::TmdbApiReadAccessToken
             .get()
@@ -35,6 +42,62 @@ impl TmdbApi {
             .error_for_status()?;
 
         return response.json().await;
+    }
+
+    pub(super) async fn find_cache<Q, R>(
+        self,
+        pool: &DbPool,
+        query: &Q,
+    ) -> Result<R, Box<dyn std::error::Error>>
+    where
+        Q: Serialize + ApiQuery,
+        R: Serialize + DeserializeOwned,
+    {
+        let domain = Envs::TmdbApiUrl.get().map_err(|e| e.to_string())?;
+        let query_string = query.to_query_string().map_err(|e| e.to_string())?;
+
+        let filter = ApiCacheFilter {
+            source: Some("tmdb"),
+            domain: Some(&domain),
+            path: Some(self.get_path()),
+            query: Some(&query_string),
+            url: None,
+        };
+
+        let cache = ApiCache::find_cache(pool, &filter).await?;
+
+        serde_json::from_value::<R>(cache.json_data).map_err(Into::into)
+    }
+
+    pub(super) async fn create_cache<T, Q>(
+        self,
+        pool: &DbPool,
+        data: T,
+        query: &Q,
+    ) -> Result<T, Box<dyn std::error::Error>>
+    where
+        T: Serialize + DeserializeOwned,
+        Q: Serialize + ApiQuery,
+    {
+        let domain = Envs::TmdbApiUrl.get().map_err(|e| e.to_string())?;
+        let path = self.get_path();
+        let query_string = query.to_query_string().map_err(|e| e.to_string())?;
+        let url = build_url(&domain, &path, &query_string);
+        let json_data = serde_json::to_value(&data)?;
+
+        let new_cache = NewApiCache {
+            source: "tmdb",
+            domain: &domain,
+            path: &path,
+            query: &query_string,
+            url: &url,
+            json_data: &json_data,
+        };
+
+        match ApiCache::create(pool, &new_cache).await {
+            Ok(_) => Ok(data),
+            Err(err) => Err(Box::new(err)),
+        }
     }
 }
 

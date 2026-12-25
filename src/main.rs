@@ -1,10 +1,12 @@
 use axum::Router;
 mod api_caches;
+mod api_query;
 mod db;
 mod envs;
 mod middlewares;
 mod schema;
 mod tmdb;
+mod utils;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {

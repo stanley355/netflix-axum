@@ -43,19 +43,19 @@ pub struct ApiCacheFilter<'a> {
 impl DbPoolExt for ApiCache {}
 
 impl ApiCache {
-    pub async fn create(pool: &DbPool, new_cache: NewApiCache<'_>) -> QueryResult<Self> {
+    pub async fn create(pool: &DbPool, new_cache: &NewApiCache<'_>) -> QueryResult<Self> {
         let mut conn = match pool.get().await {
             Ok(connection) => connection,
             Err(e) => return Err(Self::deadpool_to_diesel_error(e)),
         };
 
         diesel::insert_into(api_caches::table)
-            .values(&new_cache)
+            .values(new_cache)
             .get_result(&mut conn)
             .await
     }
 
-    pub async fn find_cache(pool: &DbPool, filter: ApiCacheFilter<'_>) -> QueryResult<Self> {
+    pub async fn find_cache(pool: &DbPool, filter: &ApiCacheFilter<'_>) -> QueryResult<Self> {
         let mut conn = match pool.get().await {
             Ok(connection) => connection,
             Err(e) => return Err(Self::deadpool_to_diesel_error(e)),
