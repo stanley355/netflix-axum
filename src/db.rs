@@ -1,13 +1,11 @@
+use crate::envs::Envs;
 use diesel_async::{
     AsyncPgConnection,
     pooled_connection::{AsyncDieselConnectionManager, deadpool},
 };
 
-use crate::envs::Envs;
-
 pub type DbPool = deadpool::Pool<AsyncPgConnection>;
-
-pub async fn build_db_pool() -> Result<DbPool, Box<dyn std::error::Error>> {
+pub async fn build_pool() -> Result<DbPool, Box<dyn std::error::Error>> {
     let url = Envs::DatabaseUrl.get()?;
     let config = AsyncDieselConnectionManager::<diesel_async::AsyncPgConnection>::new(url);
     let pool = deadpool::Pool::builder(config).build()?;

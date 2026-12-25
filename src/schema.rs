@@ -5,10 +5,11 @@ diesel::table! {
         id -> Int4,
         created_at -> Timestamp,
         updated_at -> Timestamp,
+        url -> Varchar,
         source -> Varchar,
         domain -> Varchar,
         path -> Varchar,
         query -> Varchar,
-        url -> Varchar,
+        json_data -> Jsonb,
     }
 }
