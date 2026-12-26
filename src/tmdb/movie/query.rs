@@ -106,3 +106,17 @@ pub struct MovieListQuery {
 }
 
 impl ApiQuery for MovieListQuery {}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MovieDetailQuery {
+    /// Comma-separated list of endpoints within the movie namespace to append
+    /// (up to 20 items, e.g. `"videos,images,credits"`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub append_to_response: Option<String>,
+
+    /// ISO 639-1 language code (defaults to `en-US` on TMDB).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+}
+
+impl ApiQuery for MovieDetailQuery {}

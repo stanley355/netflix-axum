@@ -14,14 +14,16 @@ pub(super) enum TmdbApi {
     DiscoverMovie,
     PopularMovie,
     TopRatedMovie,
+    MovieDetail(u64),
 }
 
 impl TmdbApi {
-    pub(super) fn get_path(self) -> &'static str {
+    pub(super) fn get_path(self) -> String {
         match self {
-            TmdbApi::DiscoverMovie => "/3/discover/movie",
-            TmdbApi::PopularMovie => "/3/movie/popular",
-            TmdbApi::TopRatedMovie => "/3/movie/top_rated",
+            TmdbApi::DiscoverMovie => "/3/discover/movie".to_string(),
+            TmdbApi::PopularMovie => "/3/movie/popular".to_string(),
+            TmdbApi::TopRatedMovie => "/3/movie/top_rated".to_string(),
+            TmdbApi::MovieDetail(movie_id) => format!("/3/movie/{movie_id}"),
         }
     }
 
@@ -36,6 +38,7 @@ impl TmdbApi {
             .get()
             .expect("missing TMDB_API_READ_ACCESS_TOKEN");
         let url = format!("{base_url}{path}");
+        println!("URL: {url}");
         let response = client
             .get(url)
             .bearer_auth(api_key)
@@ -63,7 +66,7 @@ impl TmdbApi {
         let filter = ApiCacheFilter {
             source: Some("tmdb"),
             domain: Some(&domain),
-            path: Some(self.get_path()),
+            path: Some(&self.get_path()),
             query: Some(&query_string),
             url: None,
         };
