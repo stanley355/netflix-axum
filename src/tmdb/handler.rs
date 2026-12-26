@@ -226,6 +226,44 @@ async fn trending_movies(
     }
 }
 
+async fn movie_recommendations(
+    State(pool): State<DbPool>,
+    Path(movie_id): Path<u64>,
+    Query(query): Query<movie::MovieLanguageQuery>,
+) -> AxumResponse<model::Pagination<movie::Movie>> {
+    match TmdbApi::MovieRecommendations(movie_id)
+        .find_cache(&pool, &query)
+        .await
+    {
+        Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
+        Err(_) => (),
+    };
+
+    let tmdb_data: model::Pagination<movie::Movie> =
+        match TmdbApi::MovieRecommendations(movie_id).get(&query).await {
+            Ok(data) => data,
+            Err(err) => {
+                return JsonResponse::send(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    None,
+                    Some(err.to_string()),
+                );
+            }
+        };
+
+    match TmdbApi::MovieRecommendations(movie_id)
+        .create_cache(&pool, tmdb_data, &query)
+        .await
+    {
+        Ok(data) => JsonResponse::send(StatusCode::OK, Some(data), None),
+        Err(err) => JsonResponse::send(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            None,
+            Some(err.to_string()),
+        ),
+    }
+}
+
 pub fn routes() -> Router<DbPool> {
     Router::new()
         .route("/discover/movie", get(discover_movie))
@@ -233,5 +271,9 @@ pub fn routes() -> Router<DbPool> {
         .route("/movie/top_rated", get(list_top_rated_movies))
         .route("/movie/{movie_id}", get(movie_detail))
         .route("/movie/{movie_id}/credits", get(movie_credits))
+        .route(
+            "/movie/{movie_id}/recommendations",
+            get(movie_recommendations),
+        )
         .route("/trending/movie/{time_window}", get(trending_movies))
 }

@@ -16,6 +16,7 @@ pub(super) enum TmdbApi {
     TopRatedMovie,
     MovieDetail(u64),
     MovieCredits(u64),
+    MovieRecommendations(u64),
     TrendingMovie(String),
 }
 
@@ -27,6 +28,9 @@ impl TmdbApi {
             TmdbApi::TopRatedMovie => "/3/movie/top_rated".to_string(),
             TmdbApi::MovieDetail(movie_id) => format!("/3/movie/{movie_id}"),
             TmdbApi::MovieCredits(movie_id) => format!("/3/movie/{movie_id}/credits"),
+            TmdbApi::MovieRecommendations(movie_id) => {
+                format!("/3/movie/{movie_id}/recommendations")
+            }
             TmdbApi::TrendingMovie(time_window) => format!("/3/trending/movie/{time_window}"),
         }
     }
