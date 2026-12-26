@@ -7,8 +7,11 @@ use axum::{
 
 use super::model;
 use super::movie;
-use crate::middlewares::{AxumResponse, JsonResponse};
 use crate::{db::DbPool, tmdb::model::TmdbApi};
+use crate::{
+    middlewares::{AxumResponse, JsonResponse},
+    tmdb::person,
+};
 
 async fn discover_movie(
     State(pool): State<DbPool>,
@@ -297,6 +300,44 @@ async fn search_movie(
     }
 }
 
+async fn person_detail(
+    State(pool): State<DbPool>,
+    Path(person_id): Path<String>,
+    Query(query): Query<person::PersonDetailQuery>,
+) -> AxumResponse<person::PersonDetail> {
+    match TmdbApi::PersonDetail(person_id.clone())
+        .find_cache(&pool, &query)
+        .await
+    {
+        Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
+        Err(_) => (),
+    };
+
+    let tmdb_data: person::PersonDetail =
+        match TmdbApi::PersonDetail(person_id.clone()).get(&query).await {
+            Ok(data) => data,
+            Err(err) => {
+                return JsonResponse::send(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    None,
+                    Some(err.to_string()),
+                );
+            }
+        };
+
+    match TmdbApi::PersonDetail(person_id)
+        .create_cache(&pool, tmdb_data, &query)
+        .await
+    {
+        Ok(data) => JsonResponse::send(StatusCode::OK, Some(data), None),
+        Err(err) => JsonResponse::send(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            None,
+            Some(err.to_string()),
+        ),
+    }
+}
+
 pub fn routes() -> Router<DbPool> {
     Router::new()
         .route("/discover/movie", get(discover_movie))
@@ -310,4 +351,5 @@ pub fn routes() -> Router<DbPool> {
         )
         .route("/trending/movie/{time_window}", get(trending_movies))
         .route("/search/movie", get(search_movie))
+        .route("/person/{person_id}", get(person_detail))
 }

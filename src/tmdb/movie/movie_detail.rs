@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 
 /// Response body for `GET /3/movie/{movie_id}`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -35,7 +35,7 @@ pub struct MovieDetail {
     /// Captures any extra objects returned when using `append_to_response`
     /// (e.g. `credits`, `videos`, `images`).
     #[serde(flatten)]
-    pub appended: BTreeMap<String, serde_json::Value>,
+    pub appended: HashMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
