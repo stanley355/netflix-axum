@@ -12,12 +12,14 @@ use crate::{
 #[derive(Debug, Clone)]
 pub(super) enum TmdbApi {
     DiscoverMovie,
+    PopularMovie,
 }
 
 impl TmdbApi {
     pub(super) fn get_path(self) -> &'static str {
         match self {
             TmdbApi::DiscoverMovie => "/3/discover/movie",
+            TmdbApi::PopularMovie => "/3/movie/popular",
         }
     }
 

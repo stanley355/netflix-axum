@@ -89,3 +89,20 @@ pub(crate) struct DiscoverMovieQuery {
 }
 
 impl ApiQuery for DiscoverMovieQuery {}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PopularMoviesQuery {
+    /// ISO 639-1 language tag (defaults to `"en-US"` on TMDb).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+
+    /// Page number to fetch (defaults to `1` on TMDb).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub page: Option<u32>,
+
+    /// ISO 3166-1 country/region code used to filter release dates.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub region: Option<String>,
+}
+
+impl ApiQuery for PopularMoviesQuery {}
