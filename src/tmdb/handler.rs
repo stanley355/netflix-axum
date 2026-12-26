@@ -151,7 +151,7 @@ async fn movie_detail(
 async fn movie_credits(
     State(pool): State<DbPool>,
     Path(movie_id): Path<u64>,
-    Query(query): Query<movie::MovieCreditsQuery>,
+    Query(query): Query<movie::MovieLanguageQuery>,
 ) -> AxumResponse<movie::MovieCredits> {
     match TmdbApi::MovieCredits(movie_id)
         .find_cache(&pool, &query)
@@ -185,6 +185,47 @@ async fn movie_credits(
     }
 }
 
+async fn trending_movies(
+    State(pool): State<DbPool>,
+    Path(time_window): Path<String>,
+    Query(query): Query<movie::MovieLanguageQuery>,
+) -> AxumResponse<model::Pagination<movie::Movie>> {
+    match TmdbApi::TrendingMovie(time_window.clone())
+        .find_cache(&pool, &query)
+        .await
+    {
+        Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
+        Err(_) => (),
+    };
+
+    let tmdb_data: model::Pagination<movie::Movie> =
+        match TmdbApi::TrendingMovie(time_window.clone())
+            .get(&query)
+            .await
+        {
+            Ok(data) => data,
+            Err(err) => {
+                return JsonResponse::send(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    None,
+                    Some(err.to_string()),
+                );
+            }
+        };
+
+    match TmdbApi::TrendingMovie(time_window)
+        .create_cache(&pool, tmdb_data, &query)
+        .await
+    {
+        Ok(data) => JsonResponse::send(StatusCode::OK, Some(data), None),
+        Err(err) => JsonResponse::send(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            None,
+            Some(err.to_string()),
+        ),
+    }
+}
+
 pub fn routes() -> Router<DbPool> {
     Router::new()
         .route("/discover/movie", get(discover_movie))
@@ -192,4 +233,5 @@ pub fn routes() -> Router<DbPool> {
         .route("/movie/top_rated", get(list_top_rated_movies))
         .route("/movie/{movie_id}", get(movie_detail))
         .route("/movie/{movie_id}/credits", get(movie_credits))
+        .route("/trending/movie/{time_window}", get(trending_movies))
 }
