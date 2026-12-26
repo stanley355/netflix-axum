@@ -264,6 +264,39 @@ async fn movie_recommendations(
     }
 }
 
+async fn search_movie(
+    State(pool): State<DbPool>,
+    Query(query): Query<movie::SearchMovieQuery>,
+) -> AxumResponse<model::Pagination<movie::Movie>> {
+    match TmdbApi::SearchMovie.find_cache(&pool, &query).await {
+        Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
+        Err(_) => (),
+    };
+
+    let tmdb_data: model::Pagination<movie::Movie> = match TmdbApi::SearchMovie.get(&query).await {
+        Ok(data) => data,
+        Err(err) => {
+            return JsonResponse::send(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                None,
+                Some(err.to_string()),
+            );
+        }
+    };
+
+    match TmdbApi::SearchMovie
+        .create_cache(&pool, tmdb_data, &query)
+        .await
+    {
+        Ok(data) => JsonResponse::send(StatusCode::OK, Some(data), None),
+        Err(err) => JsonResponse::send(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            None,
+            Some(err.to_string()),
+        ),
+    }
+}
+
 pub fn routes() -> Router<DbPool> {
     Router::new()
         .route("/discover/movie", get(discover_movie))
@@ -276,4 +309,5 @@ pub fn routes() -> Router<DbPool> {
             get(movie_recommendations),
         )
         .route("/trending/movie/{time_window}", get(trending_movies))
+        .route("/search/movie", get(search_movie))
 }
