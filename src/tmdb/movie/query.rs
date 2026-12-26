@@ -120,3 +120,12 @@ pub struct MovieDetailQuery {
 }
 
 impl ApiQuery for MovieDetailQuery {}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MovieCreditsQuery {
+    /// ISO 639-1 / BCP-47 language tag (defaults to `"en-US"` on TMDB).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+}
+
+impl ApiQuery for MovieCreditsQuery {}

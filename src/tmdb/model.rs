@@ -15,6 +15,7 @@ pub(super) enum TmdbApi {
     PopularMovie,
     TopRatedMovie,
     MovieDetail(u64),
+    MovieCredits(u64),
 }
 
 impl TmdbApi {
@@ -24,6 +25,7 @@ impl TmdbApi {
             TmdbApi::PopularMovie => "/3/movie/popular".to_string(),
             TmdbApi::TopRatedMovie => "/3/movie/top_rated".to_string(),
             TmdbApi::MovieDetail(movie_id) => format!("/3/movie/{movie_id}"),
+            TmdbApi::MovieCredits(movie_id) => format!("/3/movie/{movie_id}/credits"),
         }
     }
 
@@ -38,7 +40,6 @@ impl TmdbApi {
             .get()
             .expect("missing TMDB_API_READ_ACCESS_TOKEN");
         let url = format!("{base_url}{path}");
-        println!("URL: {url}");
         let response = client
             .get(url)
             .bearer_auth(api_key)

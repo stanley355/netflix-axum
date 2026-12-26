@@ -2,7 +2,6 @@
 ./.cargo/bin/diesel migration run
 
 ### APIs
-- credits
 - trending
 - recommendations
 - person detail
