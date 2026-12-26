@@ -13,6 +13,7 @@ use crate::{
 pub(super) enum TmdbApi {
     DiscoverMovie,
     PopularMovie,
+    TopRatedMovie,
 }
 
 impl TmdbApi {
@@ -20,6 +21,7 @@ impl TmdbApi {
         match self {
             TmdbApi::DiscoverMovie => "/3/discover/movie",
             TmdbApi::PopularMovie => "/3/movie/popular",
+            TmdbApi::TopRatedMovie => "/3/movie/top_rated",
         }
     }
 

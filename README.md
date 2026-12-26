@@ -5,7 +5,6 @@
 - detail
 - credits
 - trending
-- top_rated
 - recommendations
 - person detail
 - search

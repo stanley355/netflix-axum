@@ -91,7 +91,7 @@ pub(crate) struct DiscoverMovieQuery {
 impl ApiQuery for DiscoverMovieQuery {}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct PopularMoviesQuery {
+pub struct MovieListQuery {
     /// ISO 639-1 language tag (defaults to `"en-US"` on TMDb).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
@@ -105,4 +105,4 @@ pub struct PopularMoviesQuery {
     pub region: Option<String>,
 }
 
-impl ApiQuery for PopularMoviesQuery {}
+impl ApiQuery for MovieListQuery {}

@@ -44,9 +44,9 @@ async fn discover_movie(
     }
 }
 
-async fn find_popular_movies(
+async fn list_popular_movies(
     State(pool): State<DbPool>,
-    Query(query): Query<movie::PopularMoviesQuery>,
+    Query(query): Query<movie::MovieListQuery>,
 ) -> AxumResponse<model::Pagination<movie::Movie>> {
     match TmdbApi::PopularMovie.find_cache(&pool, &query).await {
         Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
@@ -77,8 +77,43 @@ async fn find_popular_movies(
     }
 }
 
+async fn list_top_rated_movies(
+    State(pool): State<DbPool>,
+    Query(query): Query<movie::MovieListQuery>,
+) -> AxumResponse<model::Pagination<movie::Movie>> {
+    match TmdbApi::TopRatedMovie.find_cache(&pool, &query).await {
+        Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
+        Err(_) => (),
+    };
+
+    let tmdb_data: model::Pagination<movie::Movie> = match TmdbApi::TopRatedMovie.get(&query).await
+    {
+        Ok(data) => data,
+        Err(err) => {
+            return JsonResponse::send(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                None,
+                Some(err.to_string()),
+            );
+        }
+    };
+
+    match TmdbApi::TopRatedMovie
+        .create_cache(&pool, tmdb_data, &query)
+        .await
+    {
+        Ok(data) => JsonResponse::send(StatusCode::OK, Some(data), None),
+        Err(err) => JsonResponse::send(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            None,
+            Some(err.to_string()),
+        ),
+    }
+}
+
 pub fn routes() -> Router<DbPool> {
     Router::new()
         .route("/discover/movie", get(discover_movie))
-        .route("/movie/popular", get(find_popular_movies))
+        .route("/movie/popular", get(list_popular_movies))
+        .route("/movie/top_rated", get(list_top_rated_movies))
 }
