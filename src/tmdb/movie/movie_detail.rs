@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-/// Response body for `GET /3/movie/{movie_id}`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct MovieDetail {
     pub adult: bool,

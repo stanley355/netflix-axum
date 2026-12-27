@@ -114,7 +114,11 @@ impl TmdbApi {
 
         match ApiCache::create(pool, &new_cache).await {
             Ok(_) => Ok(data),
-            Err(err) => Err(Box::new(err)),
+            Err(err) => {
+                eprintln!("Error in create_cache: {url}");
+                eprintln!("Error in create_cache: {err}");
+                Ok(data)
+            }
         }
     }
 }
