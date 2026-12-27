@@ -19,3 +19,4 @@ tracing = "0.1.44"
 tracing-subscriber = {version ="0.3.23", features =["env-filter"]}
 sentry = "0.49.6"
 tokio-cron-scheduler = "0.15.1"
+openssl = { version = "0.10.83", features = ["vendored"] }
