@@ -1,0 +1,15 @@
+
+services:
+  netflix-axum:
+    container_name: netflix-axum
+    image: 355355355/netflix-axum
+    restart: on-failure
+    env_file:
+      - .env
+    ports:
+      - 8000:8000
+    networks:
+      - axum_network
+networks:
+  axum_network:
+    driver: bridge
