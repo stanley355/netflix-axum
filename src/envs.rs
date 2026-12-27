@@ -7,6 +7,7 @@ pub enum Envs {
     TrustedDomains,
     TmdbApiUrl,
     TmdbApiReadAccessToken,
+    CacheCleanupCron,
     SentryDsn,
 }
 
@@ -19,6 +20,7 @@ impl Envs {
             Envs::TrustedDomains => "TRUSTED_DOMAINS",
             Envs::TmdbApiUrl => "TMDB_API_URL",
             Envs::TmdbApiReadAccessToken => "TMDB_API_READ_ACCESS_TOKEN",
+            Envs::CacheCleanupCron => "CACHE_CLEANUP_CRON",
             Envs::SentryDsn => "SENTRY_DSN",
         }
     }

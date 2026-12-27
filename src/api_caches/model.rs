@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime;
+use chrono::{Duration, NaiveDateTime, Utc};
 use diesel::prelude::*;
 use diesel_async::RunQueryDsl;
 
@@ -80,5 +80,19 @@ impl ApiCache {
         }
 
         query.get_result(&mut conn).await
+    }
+
+    pub async fn delete_older_than(pool: &DbPool, max_age: Duration) -> QueryResult<usize> {
+        let mut conn = match pool.get().await {
+            Ok(connection) => connection,
+            Err(e) => return Err(Self::deadpool_to_diesel_error(e)),
+        };
+
+        let cutoff: NaiveDateTime = (Utc::now() - max_age).naive_utc();
+
+        diesel::delete(api_caches::table)
+            .filter(api_caches::created_at.lt(cutoff))
+            .execute(&mut conn)
+            .await
     }
 }
