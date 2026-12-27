@@ -13,12 +13,25 @@ use axum::{
     Router,
     http::{HeaderValue, Method},
 };
+use sentry;
 use tower_http::cors::CorsLayer;
 use tower_http::trace::TraceLayer;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     dotenvy::dotenv().ok();
+
+    let sentry_dsn = Envs::SentryDsn.get()?;
+    let client_options = sentry::ClientOptions::new()
+        .dsn(&sentry_dsn)
+        .maybe_release(sentry::release_name!())
+        // Enable tracing and capture all traces and spans.
+        // Reduce this sample rate in production, or remove it to disable tracing.
+        .traces_sample_rate(1.0)
+        // Capture user IPs and potentially sensitive headers when using HTTP server integrations.
+        // Review the data your app sends before enabling this option in production.
+        .send_default_pii(true);
+    let _guard = sentry::init(client_options);
 
     let app_env = Envs::AppEnv.get()?;
     let trusted_domains = Envs::TrustedDomains.get()?;
