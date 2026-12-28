@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct MovieCredits {
+pub struct Credits {
     pub id: u64,
     pub cast: Vec<CastMember>,
     pub crew: Vec<CrewMember>,

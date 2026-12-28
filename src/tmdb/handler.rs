@@ -5,7 +5,10 @@ use axum::{
     routing::get,
 };
 
-use super::{model, model::TmdbApi, movie, person, query, trending, tv};
+use super::{
+    model::{Pagination, TmdbApi},
+    movie, person, shared, tv,
+};
 use crate::{
     db::DbPool,
     middlewares::{AxumResponse, JsonResponse},
@@ -14,14 +17,13 @@ use crate::{
 async fn discover_movie(
     State(pool): State<DbPool>,
     Query(query): Query<movie::DiscoverMovieQuery>,
-) -> AxumResponse<model::Pagination<movie::Movie>> {
+) -> AxumResponse<Pagination<movie::Movie>> {
     match TmdbApi::DiscoverMovie.find_cache(&pool, &query).await {
         Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
         Err(_) => (),
     };
 
-    let tmdb_data: model::Pagination<movie::Movie> = match TmdbApi::DiscoverMovie.get(&query).await
-    {
+    let tmdb_data: Pagination<movie::Movie> = match TmdbApi::DiscoverMovie.get(&query).await {
         Ok(data) => data,
         Err(err) => {
             return JsonResponse::send(
@@ -48,13 +50,13 @@ async fn discover_movie(
 async fn list_popular_movies(
     State(pool): State<DbPool>,
     Query(query): Query<movie::MovieListQuery>,
-) -> AxumResponse<model::Pagination<movie::Movie>> {
+) -> AxumResponse<Pagination<movie::Movie>> {
     match TmdbApi::PopularMovie.find_cache(&pool, &query).await {
         Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
         Err(_) => (),
     };
 
-    let tmdb_data: model::Pagination<movie::Movie> = match TmdbApi::PopularMovie.get(&query).await {
+    let tmdb_data: Pagination<movie::Movie> = match TmdbApi::PopularMovie.get(&query).await {
         Ok(data) => data,
         Err(err) => {
             return JsonResponse::send(
@@ -81,14 +83,13 @@ async fn list_popular_movies(
 async fn list_top_rated_movies(
     State(pool): State<DbPool>,
     Query(query): Query<movie::MovieListQuery>,
-) -> AxumResponse<model::Pagination<movie::Movie>> {
+) -> AxumResponse<Pagination<movie::Movie>> {
     match TmdbApi::TopRatedMovie.find_cache(&pool, &query).await {
         Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
         Err(_) => (),
     };
 
-    let tmdb_data: model::Pagination<movie::Movie> = match TmdbApi::TopRatedMovie.get(&query).await
-    {
+    let tmdb_data: Pagination<movie::Movie> = match TmdbApi::TopRatedMovie.get(&query).await {
         Ok(data) => data,
         Err(err) => {
             return JsonResponse::send(
@@ -152,8 +153,8 @@ async fn movie_detail(
 async fn movie_credits(
     State(pool): State<DbPool>,
     Path(movie_id): Path<u64>,
-    Query(query): Query<query::LanguageQuery>,
-) -> AxumResponse<movie::MovieCredits> {
+    Query(query): Query<shared::LanguageQuery>,
+) -> AxumResponse<shared::Credits> {
     match TmdbApi::MovieCredits(movie_id)
         .find_cache(&pool, &query)
         .await
@@ -162,7 +163,7 @@ async fn movie_credits(
         Err(_) => (),
     };
 
-    let tmdb_data: movie::MovieCredits = match TmdbApi::MovieCredits(movie_id).get(&query).await {
+    let tmdb_data: shared::Credits = match TmdbApi::MovieCredits(movie_id).get(&query).await {
         Ok(data) => data,
         Err(err) => {
             return JsonResponse::send(
@@ -186,11 +187,48 @@ async fn movie_credits(
     }
 }
 
+async fn tv_credits(
+    State(pool): State<DbPool>,
+    Path(series_id): Path<u64>,
+    Query(query): Query<shared::LanguageQuery>,
+) -> AxumResponse<shared::Credits> {
+    match TmdbApi::TvCredits(series_id)
+        .find_cache(&pool, &query)
+        .await
+    {
+        Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
+        Err(_) => (),
+    };
+
+    let tmdb_data: shared::Credits = match TmdbApi::TvCredits(series_id).get(&query).await {
+        Ok(data) => data,
+        Err(err) => {
+            return JsonResponse::send(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                None,
+                Some(err.to_string()),
+            );
+        }
+    };
+
+    match TmdbApi::TvCredits(series_id)
+        .create_cache(&pool, tmdb_data, &query)
+        .await
+    {
+        Ok(data) => JsonResponse::send(StatusCode::OK, Some(data), None),
+        Err(err) => JsonResponse::send(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            None,
+            Some(err.to_string()),
+        ),
+    }
+}
+
 async fn trending(
     State(pool): State<DbPool>,
     Path(time_window): Path<String>,
-    Query(query): Query<query::LanguageQuery>,
-) -> AxumResponse<model::Pagination<trending::Trending>> {
+    Query(query): Query<shared::LanguageQuery>,
+) -> AxumResponse<Pagination<shared::Trending>> {
     match TmdbApi::Trending(time_window.clone())
         .find_cache(&pool, &query)
         .await
@@ -199,7 +237,7 @@ async fn trending(
         Err(_) => (),
     };
 
-    let tmdb_data: model::Pagination<trending::Trending> =
+    let tmdb_data: Pagination<shared::Trending> =
         match TmdbApi::Trending(time_window.clone()).get(&query).await {
             Ok(data) => data,
             Err(err) => {
@@ -227,8 +265,8 @@ async fn trending(
 async fn trending_movies(
     State(pool): State<DbPool>,
     Path(time_window): Path<String>,
-    Query(query): Query<query::LanguageQuery>,
-) -> AxumResponse<model::Pagination<movie::Movie>> {
+    Query(query): Query<shared::LanguageQuery>,
+) -> AxumResponse<Pagination<movie::Movie>> {
     match TmdbApi::TrendingMovie(time_window.clone())
         .find_cache(&pool, &query)
         .await
@@ -237,20 +275,19 @@ async fn trending_movies(
         Err(_) => (),
     };
 
-    let tmdb_data: model::Pagination<movie::Movie> =
-        match TmdbApi::TrendingMovie(time_window.clone())
-            .get(&query)
-            .await
-        {
-            Ok(data) => data,
-            Err(err) => {
-                return JsonResponse::send(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    None,
-                    Some(err.to_string()),
-                );
-            }
-        };
+    let tmdb_data: Pagination<movie::Movie> = match TmdbApi::TrendingMovie(time_window.clone())
+        .get(&query)
+        .await
+    {
+        Ok(data) => data,
+        Err(err) => {
+            return JsonResponse::send(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                None,
+                Some(err.to_string()),
+            );
+        }
+    };
 
     match TmdbApi::TrendingMovie(time_window)
         .create_cache(&pool, tmdb_data, &query)
@@ -268,8 +305,8 @@ async fn trending_movies(
 async fn trending_tv(
     State(pool): State<DbPool>,
     Path(time_window): Path<String>,
-    Query(query): Query<query::LanguageQuery>,
-) -> AxumResponse<model::Pagination<tv::Tv>> {
+    Query(query): Query<shared::LanguageQuery>,
+) -> AxumResponse<Pagination<tv::TvSeries>> {
     match TmdbApi::TrendingTv(time_window.clone())
         .find_cache(&pool, &query)
         .await
@@ -278,7 +315,7 @@ async fn trending_tv(
         Err(_) => (),
     };
 
-    let tmdb_data: model::Pagination<tv::Tv> =
+    let tmdb_data: Pagination<tv::TvSeries> =
         match TmdbApi::TrendingTv(time_window.clone()).get(&query).await {
             Ok(data) => data,
             Err(err) => {
@@ -306,8 +343,8 @@ async fn trending_tv(
 async fn movie_recommendations(
     State(pool): State<DbPool>,
     Path(movie_id): Path<u64>,
-    Query(query): Query<query::LanguageQuery>,
-) -> AxumResponse<model::Pagination<movie::Movie>> {
+    Query(query): Query<shared::LanguageQuery>,
+) -> AxumResponse<Pagination<movie::Movie>> {
     match TmdbApi::MovieRecommendations(movie_id)
         .find_cache(&pool, &query)
         .await
@@ -316,7 +353,7 @@ async fn movie_recommendations(
         Err(_) => (),
     };
 
-    let tmdb_data: model::Pagination<movie::Movie> =
+    let tmdb_data: Pagination<movie::Movie> =
         match TmdbApi::MovieRecommendations(movie_id).get(&query).await {
             Ok(data) => data,
             Err(err) => {
@@ -344,13 +381,13 @@ async fn movie_recommendations(
 async fn search_movie(
     State(pool): State<DbPool>,
     Query(query): Query<movie::SearchMovieQuery>,
-) -> AxumResponse<model::Pagination<movie::Movie>> {
+) -> AxumResponse<Pagination<movie::Movie>> {
     match TmdbApi::SearchMovie.find_cache(&pool, &query).await {
         Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
         Err(_) => (),
     };
 
-    let tmdb_data: model::Pagination<movie::Movie> = match TmdbApi::SearchMovie.get(&query).await {
+    let tmdb_data: Pagination<movie::Movie> = match TmdbApi::SearchMovie.get(&query).await {
         Ok(data) => data,
         Err(err) => {
             return JsonResponse::send(
@@ -412,6 +449,44 @@ async fn person_detail(
     }
 }
 
+async fn tv_series_detail(
+    State(pool): State<DbPool>,
+    Path(series_id): Path<String>,
+    Query(query): Query<shared::LanguageQuery>,
+) -> AxumResponse<tv::TvSeriesDetail> {
+    match TmdbApi::TvDetail(series_id.clone())
+        .find_cache(&pool, &query)
+        .await
+    {
+        Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
+        Err(_) => (),
+    };
+
+    let tmdb_data: tv::TvSeriesDetail = match TmdbApi::TvDetail(series_id.clone()).get(&query).await
+    {
+        Ok(data) => data,
+        Err(err) => {
+            return JsonResponse::send(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                None,
+                Some(err.to_string()),
+            );
+        }
+    };
+
+    match TmdbApi::TvDetail(series_id)
+        .create_cache(&pool, tmdb_data, &query)
+        .await
+    {
+        Ok(data) => JsonResponse::send(StatusCode::OK, Some(data), None),
+        Err(err) => JsonResponse::send(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            None,
+            Some(err.to_string()),
+        ),
+    }
+}
+
 pub fn routes() -> Router<DbPool> {
     Router::new()
         .route("/discover/movie", get(discover_movie))
@@ -419,6 +494,7 @@ pub fn routes() -> Router<DbPool> {
         .route("/movie/top_rated", get(list_top_rated_movies))
         .route("/movie/{movie_id}", get(movie_detail))
         .route("/movie/{movie_id}/credits", get(movie_credits))
+        .route("/tv/{series_id}/credits", get(tv_credits))
         .route(
             "/movie/{movie_id}/recommendations",
             get(movie_recommendations),
@@ -428,4 +504,5 @@ pub fn routes() -> Router<DbPool> {
         .route("/trending/tv/{time_window}", get(trending_tv))
         .route("/search/movie", get(search_movie))
         .route("/person/{person_id}", get(person_detail))
+        .route("/tv/{series_id}", get(tv_series_detail))
 }

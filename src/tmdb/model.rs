@@ -16,12 +16,14 @@ pub(super) enum TmdbApi {
     TopRatedMovie,
     MovieDetail(u64),
     MovieCredits(u64),
+    TvCredits(u64),
     MovieRecommendations(u64),
     Trending(String),
     TrendingMovie(String),
     TrendingTv(String),
     SearchMovie,
     PersonDetail(String),
+    TvDetail(String),
 }
 
 impl TmdbApi {
@@ -32,6 +34,7 @@ impl TmdbApi {
             TmdbApi::TopRatedMovie => "/3/movie/top_rated".to_string(),
             TmdbApi::MovieDetail(movie_id) => format!("/3/movie/{movie_id}"),
             TmdbApi::MovieCredits(movie_id) => format!("/3/movie/{movie_id}/credits"),
+            TmdbApi::TvCredits(series_id) => format!("/3/tv/{series_id}/credits"),
             TmdbApi::MovieRecommendations(movie_id) => {
                 format!("/3/movie/{movie_id}/recommendations")
             }
@@ -40,6 +43,7 @@ impl TmdbApi {
             TmdbApi::TrendingTv(time_window) => format!("/3/trending/tv/{time_window}"),
             TmdbApi::SearchMovie => "/3/search/movie".to_string(),
             TmdbApi::PersonDetail(person_id) => format!("/3/person/{person_id}"),
+            TmdbApi::TvDetail(series_id) => format!("/3/tv/{series_id}"),
         }
     }
 
