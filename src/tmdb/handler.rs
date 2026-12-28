@@ -5,7 +5,7 @@ use axum::{
     routing::get,
 };
 
-use super::{model, model::TmdbApi, movie, person, query, trending};
+use super::{model, model::TmdbApi, movie, person, query, trending, tv};
 use crate::{
     db::DbPool,
     middlewares::{AxumResponse, JsonResponse},
@@ -211,7 +211,6 @@ async fn trending(
             }
         };
 
-    println!("DATA: {:?}", tmdb_data);
     match TmdbApi::Trending(time_window)
         .create_cache(&pool, tmdb_data, &query)
         .await
@@ -254,6 +253,44 @@ async fn trending_movies(
         };
 
     match TmdbApi::TrendingMovie(time_window)
+        .create_cache(&pool, tmdb_data, &query)
+        .await
+    {
+        Ok(data) => JsonResponse::send(StatusCode::OK, Some(data), None),
+        Err(err) => JsonResponse::send(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            None,
+            Some(err.to_string()),
+        ),
+    }
+}
+
+async fn trending_tv(
+    State(pool): State<DbPool>,
+    Path(time_window): Path<String>,
+    Query(query): Query<query::LanguageQuery>,
+) -> AxumResponse<model::Pagination<tv::Tv>> {
+    match TmdbApi::TrendingTv(time_window.clone())
+        .find_cache(&pool, &query)
+        .await
+    {
+        Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
+        Err(_) => (),
+    };
+
+    let tmdb_data: model::Pagination<tv::Tv> =
+        match TmdbApi::TrendingTv(time_window.clone()).get(&query).await {
+            Ok(data) => data,
+            Err(err) => {
+                return JsonResponse::send(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    None,
+                    Some(err.to_string()),
+                );
+            }
+        };
+
+    match TmdbApi::TrendingTv(time_window)
         .create_cache(&pool, tmdb_data, &query)
         .await
     {
@@ -388,6 +425,7 @@ pub fn routes() -> Router<DbPool> {
         )
         .route("/trending/all/{time_window}", get(trending))
         .route("/trending/movie/{time_window}", get(trending_movies))
+        .route("/trending/tv/{time_window}", get(trending_tv))
         .route("/search/movie", get(search_movie))
         .route("/person/{person_id}", get(person_detail))
 }

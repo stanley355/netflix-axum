@@ -19,6 +19,7 @@ pub(super) enum TmdbApi {
     MovieRecommendations(u64),
     Trending(String),
     TrendingMovie(String),
+    TrendingTv(String),
     SearchMovie,
     PersonDetail(String),
 }
@@ -36,6 +37,7 @@ impl TmdbApi {
             }
             TmdbApi::Trending(time_window) => format!("/3/trending/all/{time_window}"),
             TmdbApi::TrendingMovie(time_window) => format!("/3/trending/movie/{time_window}"),
+            TmdbApi::TrendingTv(time_window) => format!("/3/trending/tv/{time_window}"),
             TmdbApi::SearchMovie => "/3/search/movie".to_string(),
             TmdbApi::PersonDetail(person_id) => format!("/3/person/{person_id}"),
         }
