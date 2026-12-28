@@ -5,12 +5,10 @@ use axum::{
     routing::get,
 };
 
-use super::model;
-use super::movie;
-use crate::{db::DbPool, tmdb::model::TmdbApi};
+use super::{model, model::TmdbApi, movie, person, query, trending};
 use crate::{
+    db::DbPool,
     middlewares::{AxumResponse, JsonResponse},
-    tmdb::person,
 };
 
 async fn discover_movie(
@@ -154,7 +152,7 @@ async fn movie_detail(
 async fn movie_credits(
     State(pool): State<DbPool>,
     Path(movie_id): Path<u64>,
-    Query(query): Query<movie::MovieLanguageQuery>,
+    Query(query): Query<query::LanguageQuery>,
 ) -> AxumResponse<movie::MovieCredits> {
     match TmdbApi::MovieCredits(movie_id)
         .find_cache(&pool, &query)
@@ -188,10 +186,49 @@ async fn movie_credits(
     }
 }
 
+async fn trending(
+    State(pool): State<DbPool>,
+    Path(time_window): Path<String>,
+    Query(query): Query<query::LanguageQuery>,
+) -> AxumResponse<model::Pagination<trending::Trending>> {
+    match TmdbApi::Trending(time_window.clone())
+        .find_cache(&pool, &query)
+        .await
+    {
+        Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
+        Err(_) => (),
+    };
+
+    let tmdb_data: model::Pagination<trending::Trending> =
+        match TmdbApi::Trending(time_window.clone()).get(&query).await {
+            Ok(data) => data,
+            Err(err) => {
+                return JsonResponse::send(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    None,
+                    Some(err.to_string()),
+                );
+            }
+        };
+
+    println!("DATA: {:?}", tmdb_data);
+    match TmdbApi::Trending(time_window)
+        .create_cache(&pool, tmdb_data, &query)
+        .await
+    {
+        Ok(data) => JsonResponse::send(StatusCode::OK, Some(data), None),
+        Err(err) => JsonResponse::send(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            None,
+            Some(err.to_string()),
+        ),
+    }
+}
+
 async fn trending_movies(
     State(pool): State<DbPool>,
     Path(time_window): Path<String>,
-    Query(query): Query<movie::MovieLanguageQuery>,
+    Query(query): Query<query::LanguageQuery>,
 ) -> AxumResponse<model::Pagination<movie::Movie>> {
     match TmdbApi::TrendingMovie(time_window.clone())
         .find_cache(&pool, &query)
@@ -232,7 +269,7 @@ async fn trending_movies(
 async fn movie_recommendations(
     State(pool): State<DbPool>,
     Path(movie_id): Path<u64>,
-    Query(query): Query<movie::MovieLanguageQuery>,
+    Query(query): Query<query::LanguageQuery>,
 ) -> AxumResponse<model::Pagination<movie::Movie>> {
     match TmdbApi::MovieRecommendations(movie_id)
         .find_cache(&pool, &query)
@@ -349,6 +386,7 @@ pub fn routes() -> Router<DbPool> {
             "/movie/{movie_id}/recommendations",
             get(movie_recommendations),
         )
+        .route("/trending/all/{time_window}", get(trending))
         .route("/trending/movie/{time_window}", get(trending_movies))
         .route("/search/movie", get(search_movie))
         .route("/person/{person_id}", get(person_detail))
