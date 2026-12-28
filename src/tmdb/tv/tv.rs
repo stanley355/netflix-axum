@@ -130,3 +130,61 @@ pub struct TvSeriesDetailSpokenLanguage {
     pub iso_639_1: String,
     pub name: String,
 }
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TvSeason {
+    pub id: Option<u64>,
+    #[serde(rename = "_id")]
+    pub mongo_id: String,
+    pub air_date: Option<String>,
+    pub episodes: Vec<TvEpisode>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TvEpisode {
+    pub air_date: Option<String>,
+    pub episode_number: u32,
+    pub episode_type: String,
+    pub id: u64,
+    pub name: String,
+    pub overview: String,
+    pub production_code: Option<String>,
+    pub runtime: Option<u32>,
+    pub season_number: u32,
+    pub show_id: Option<u64>,
+    pub still_path: Option<String>,
+    pub vote_average: f64,
+    pub vote_count: u32,
+    pub crew: Vec<CrewMember>,
+    pub guest_stars: Vec<GuestStar>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CrewMember {
+    pub department: Option<String>,
+    pub job: String,
+    pub credit_id: String,
+    pub adult: bool,
+    pub gender: u8,
+    pub id: u64,
+    pub known_for_department: String,
+    pub name: String,
+    pub original_name: String,
+    pub popularity: f64,
+    pub profile_path: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct GuestStar {
+    pub character: String,
+    pub credit_id: String,
+    pub order: u32,
+    pub adult: bool,
+    pub gender: u8,
+    pub id: u64,
+    pub known_for_department: String,
+    pub name: String,
+    pub original_name: String,
+    pub popularity: f64,
+    pub profile_path: Option<String>,
+}

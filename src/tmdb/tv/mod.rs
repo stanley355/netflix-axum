@@ -1,3 +1,3 @@
 mod tv;
 
-pub(crate) use tv::{TvSeries, TvSeriesDetail};
+pub(crate) use tv::{TvEpisode, TvSeason, TvSeries, TvSeriesDetail};

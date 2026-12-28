@@ -1,5 +1,6 @@
 use reqwest;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use std::time::Instant;
 
 use crate::{
     api_caches::{ApiCache, ApiCacheFilter, NewApiCache},
@@ -22,8 +23,10 @@ pub(super) enum TmdbApi {
     TrendingMovie(String),
     TrendingTv(String),
     SearchMovie,
-    PersonDetail(String),
-    TvDetail(String),
+    PersonDetail(u64),
+    TvDetail(u64),
+    TvSeasonDetail(u64, u64),
+    TvEpisodeDetail(u64, u64, u64),
 }
 
 impl TmdbApi {
@@ -44,8 +47,37 @@ impl TmdbApi {
             TmdbApi::SearchMovie => "/3/search/movie".to_string(),
             TmdbApi::PersonDetail(person_id) => format!("/3/person/{person_id}"),
             TmdbApi::TvDetail(series_id) => format!("/3/tv/{series_id}"),
+            TmdbApi::TvSeasonDetail(series_id, season_number) => {
+                format!("/3/tv/{series_id}/season/{season_number}")
+            }
+            TmdbApi::TvEpisodeDetail(series_id, season_number, episode_number) => {
+                format!("/3/tv/{series_id}/season/{season_number}/episode/{episode_number}")
+            }
         }
     }
+
+    //     pub(super) async fn get<Q: Serialize, R: DeserializeOwned>(
+    //         self,
+    //         query: &Q,
+    //     ) -> Result<R, reqwest::Error> {
+    //         let client = reqwest::Client::new();
+    //         let path = self.get_path();
+    //         let base_url = Envs::TmdbApiUrl.get().expect("missing TMDB_API_URL");
+    //         let api_key = Envs::TmdbApiReadAccessToken
+    //             .get()
+    //             .expect("missing TMDB_API_READ_ACCESS_TOKEN");
+    //         let url = format!("{base_url}{path}");
+    //         let response = client
+    //             .get(url)
+    //             .bearer_auth(api_key)
+    //             .header(reqwest::header::ACCEPT, "application/json")
+    //             .query(query)
+    //             .send()
+    //             .await?
+    //             .error_for_status()?;
+    //
+    //         return response.json().await;
+    //     }
 
     pub(super) async fn get<Q: Serialize, R: DeserializeOwned>(
         self,
@@ -58,16 +90,58 @@ impl TmdbApi {
             .get()
             .expect("missing TMDB_API_READ_ACCESS_TOKEN");
         let url = format!("{base_url}{path}");
-        let response = client
-            .get(url)
+
+        let started = Instant::now();
+        tracing::debug!(%path, %url, "sending TMDB request");
+
+        let response = match client
+            .get(&url)
             .bearer_auth(api_key)
             .header(reqwest::header::ACCEPT, "application/json")
             .query(query)
             .send()
-            .await?
-            .error_for_status()?;
+            .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                tracing::error!(%path, elapsed_ms = started.elapsed().as_millis(), ?err, "TMDB request failed");
+                return Err(err);
+            }
+        };
 
-        return response.json().await;
+        let status = response.status();
+        let response = match response.error_for_status() {
+            Ok(res) => res,
+            Err(err) => {
+                tracing::warn!(
+                    %path,
+                    status = status.as_u16(),
+                    elapsed_ms = started.elapsed().as_millis(),
+                    ?err,
+                    "TMDB returned non-success status"
+                );
+                return Err(err);
+            }
+        };
+
+        let parsed = response.json::<R>().await;
+        match &parsed {
+            Ok(_) => tracing::info!(
+                %path,
+                status = status.as_u16(),
+                elapsed_ms = started.elapsed().as_millis(),
+                "TMDB request succeeded"
+            ),
+            Err(err) => tracing::error!(
+                %path,
+                status = status.as_u16(),
+                elapsed_ms = started.elapsed().as_millis(),
+                ?err,
+                "failed to deserialize TMDB JSON response"
+            ),
+        }
+
+        parsed
     }
 
     pub(super) async fn find_cache<Q, R>(

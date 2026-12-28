@@ -413,10 +413,10 @@ async fn search_movie(
 
 async fn person_detail(
     State(pool): State<DbPool>,
-    Path(person_id): Path<String>,
+    Path(person_id): Path<u64>,
     Query(query): Query<person::PersonDetailQuery>,
 ) -> AxumResponse<person::PersonDetail> {
-    match TmdbApi::PersonDetail(person_id.clone())
+    match TmdbApi::PersonDetail(person_id)
         .find_cache(&pool, &query)
         .await
     {
@@ -424,17 +424,16 @@ async fn person_detail(
         Err(_) => (),
     };
 
-    let tmdb_data: person::PersonDetail =
-        match TmdbApi::PersonDetail(person_id.clone()).get(&query).await {
-            Ok(data) => data,
-            Err(err) => {
-                return JsonResponse::send(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    None,
-                    Some(err.to_string()),
-                );
-            }
-        };
+    let tmdb_data: person::PersonDetail = match TmdbApi::PersonDetail(person_id).get(&query).await {
+        Ok(data) => data,
+        Err(err) => {
+            return JsonResponse::send(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                None,
+                Some(err.to_string()),
+            );
+        }
+    };
 
     match TmdbApi::PersonDetail(person_id)
         .create_cache(&pool, tmdb_data, &query)
@@ -451,19 +450,15 @@ async fn person_detail(
 
 async fn tv_series_detail(
     State(pool): State<DbPool>,
-    Path(series_id): Path<String>,
+    Path(series_id): Path<u64>,
     Query(query): Query<shared::LanguageQuery>,
 ) -> AxumResponse<tv::TvSeriesDetail> {
-    match TmdbApi::TvDetail(series_id.clone())
-        .find_cache(&pool, &query)
-        .await
-    {
+    match TmdbApi::TvDetail(series_id).find_cache(&pool, &query).await {
         Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
         Err(_) => (),
     };
 
-    let tmdb_data: tv::TvSeriesDetail = match TmdbApi::TvDetail(series_id.clone()).get(&query).await
-    {
+    let tmdb_data: tv::TvSeriesDetail = match TmdbApi::TvDetail(series_id).get(&query).await {
         Ok(data) => data,
         Err(err) => {
             return JsonResponse::send(
@@ -475,6 +470,87 @@ async fn tv_series_detail(
     };
 
     match TmdbApi::TvDetail(series_id)
+        .create_cache(&pool, tmdb_data, &query)
+        .await
+    {
+        Ok(data) => JsonResponse::send(StatusCode::OK, Some(data), None),
+        Err(err) => JsonResponse::send(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            None,
+            Some(err.to_string()),
+        ),
+    }
+}
+
+async fn tv_season_detail(
+    State(pool): State<DbPool>,
+    Path((series_id, season_number)): Path<(u64, u64)>,
+    Query(query): Query<shared::LanguageQuery>,
+) -> AxumResponse<tv::TvSeason> {
+    match TmdbApi::TvSeasonDetail(series_id, season_number)
+        .find_cache(&pool, &query)
+        .await
+    {
+        Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
+        Err(_) => (),
+    };
+
+    let tmdb_data: tv::TvSeason = match TmdbApi::TvSeasonDetail(series_id, season_number)
+        .get(&query)
+        .await
+    {
+        Ok(data) => data,
+        Err(err) => {
+            return JsonResponse::send(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                None,
+                Some(err.to_string()),
+            );
+        }
+    };
+
+    match TmdbApi::TvSeasonDetail(series_id, season_number)
+        .create_cache(&pool, tmdb_data, &query)
+        .await
+    {
+        Ok(data) => JsonResponse::send(StatusCode::OK, Some(data), None),
+        Err(err) => JsonResponse::send(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            None,
+            Some(err.to_string()),
+        ),
+    }
+}
+
+async fn tv_episode_detail(
+    State(pool): State<DbPool>,
+    Path((series_id, season_number, episode_number)): Path<(u64, u64, u64)>,
+    Query(query): Query<shared::LanguageQuery>,
+) -> AxumResponse<tv::TvEpisode> {
+    match TmdbApi::TvEpisodeDetail(series_id, season_number, episode_number)
+        .find_cache(&pool, &query)
+        .await
+    {
+        Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
+        Err(_) => (),
+    };
+
+    let tmdb_data: tv::TvEpisode =
+        match TmdbApi::TvEpisodeDetail(series_id, season_number, episode_number)
+            .get(&query)
+            .await
+        {
+            Ok(data) => data,
+            Err(err) => {
+                return JsonResponse::send(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    None,
+                    Some(err.to_string()),
+                );
+            }
+        };
+
+    match TmdbApi::TvEpisodeDetail(series_id, season_number, episode_number)
         .create_cache(&pool, tmdb_data, &query)
         .await
     {
@@ -505,4 +581,12 @@ pub fn routes() -> Router<DbPool> {
         .route("/search/movie", get(search_movie))
         .route("/person/{person_id}", get(person_detail))
         .route("/tv/{series_id}", get(tv_series_detail))
+        .route(
+            "/tv/{series_id}/season/{season_number}",
+            get(tv_season_detail),
+        )
+        .route(
+            "/tv/{series_id}/season/{season_number}/episode/{episode_number}",
+            get(tv_episode_detail),
+        )
 }
