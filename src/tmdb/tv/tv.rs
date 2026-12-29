@@ -32,9 +32,9 @@ pub struct TvSeriesDetail {
     pub in_production: bool,
     pub languages: Vec<String>,
     pub last_air_date: String,
-    pub last_episode_to_air: Option<TvSeriesDetailEpisode>,
+    pub last_episode_to_air: Option<TvEpisode>,
     pub name: String,
-    pub next_episode_to_air: Option<TvSeriesDetailEpisode>,
+    pub next_episode_to_air: Option<TvEpisode>,
     pub networks: Vec<TvSeriesDetailNetwork>,
     pub number_of_episodes: u32,
     pub number_of_seasons: u32,
@@ -71,23 +71,6 @@ pub struct TvSeriesDetailCreator {
 pub struct TvSeriesDetailGenre {
     pub id: u64,
     pub name: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct TvSeriesDetailEpisode {
-    pub id: u64,
-    pub name: String,
-    pub overview: String,
-    pub vote_average: f64,
-    pub vote_count: u32,
-    pub air_date: Option<String>,
-    pub episode_number: u32,
-    pub episode_type: String,
-    pub production_code: Option<String>,
-    pub runtime: Option<u32>,
-    pub season_number: u32,
-    pub show_id: u64,
-    pub still_path: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -133,7 +116,7 @@ pub struct TvSeriesDetailSpokenLanguage {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TvSeason {
-    pub id: Option<u64>,
+    pub id: u64,
     #[serde(rename = "_id")]
     pub mongo_id: String,
     pub air_date: Option<String>,
@@ -155,8 +138,8 @@ pub struct TvEpisode {
     pub still_path: Option<String>,
     pub vote_average: f64,
     pub vote_count: u32,
-    pub crew: Vec<CrewMember>,
-    pub guest_stars: Vec<GuestStar>,
+    pub crew: Option<Vec<CrewMember>>,
+    pub guest_stars: Option<Vec<GuestStar>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
