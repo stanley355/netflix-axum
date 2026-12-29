@@ -228,7 +228,7 @@ async fn trending(
     State(pool): State<DbPool>,
     Path(time_window): Path<String>,
     Query(query): Query<shared::LanguageQuery>,
-) -> AxumResponse<Pagination<shared::Trending>> {
+) -> AxumResponse<Pagination<shared::Multi>> {
     match TmdbApi::Trending(time_window.clone())
         .find_cache(&pool, &query)
         .await
@@ -237,7 +237,7 @@ async fn trending(
         Err(_) => (),
     };
 
-    let tmdb_data: Pagination<shared::Trending> =
+    let tmdb_data: Pagination<shared::Multi> =
         match TmdbApi::Trending(time_window.clone()).get(&query).await {
             Ok(data) => data,
             Err(err) => {
@@ -399,6 +399,39 @@ async fn search_movie(
     };
 
     match TmdbApi::SearchMovie
+        .create_cache(&pool, tmdb_data, &query)
+        .await
+    {
+        Ok(data) => JsonResponse::send(StatusCode::OK, Some(data), None),
+        Err(err) => JsonResponse::send(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            None,
+            Some(err.to_string()),
+        ),
+    }
+}
+
+async fn search_multi(
+    State(pool): State<DbPool>,
+    Query(query): Query<shared::SearchMultiQuery>,
+) -> AxumResponse<Pagination<shared::Multi>> {
+    match TmdbApi::SearchMulti.find_cache(&pool, &query).await {
+        Ok(res) => return JsonResponse::send(StatusCode::OK, Some(res), None),
+        Err(_) => (),
+    };
+
+    let tmdb_data: Pagination<shared::Multi> = match TmdbApi::SearchMulti.get(&query).await {
+        Ok(data) => data,
+        Err(err) => {
+            return JsonResponse::send(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                None,
+                Some(err.to_string()),
+            );
+        }
+    };
+
+    match TmdbApi::SearchMulti
         .create_cache(&pool, tmdb_data, &query)
         .await
     {
@@ -579,6 +612,7 @@ pub fn routes() -> Router<DbPool> {
         .route("/trending/movie/{time_window}", get(trending_movies))
         .route("/trending/tv/{time_window}", get(trending_tv))
         .route("/search/movie", get(search_movie))
+        .route("/search/multi", get(search_multi))
         .route("/person/{person_id}", get(person_detail))
         .route("/tv/{series_id}", get(tv_series_detail))
         .route(

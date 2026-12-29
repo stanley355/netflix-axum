@@ -1,7 +1,7 @@
 mod credits;
+mod multi;
 mod query;
-mod trending;
 
 pub(crate) use credits::Credits;
-pub(crate) use query::LanguageQuery;
-pub(crate) use trending::Trending;
+pub(crate) use multi::Multi;
+pub(crate) use query::{LanguageQuery, SearchMultiQuery};
