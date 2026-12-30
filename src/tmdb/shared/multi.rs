@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 // Movie, Tv, or Person
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -21,5 +22,7 @@ pub struct Multi {
     pub video: Option<bool>,
     pub vote_average: Option<f64>,
     pub vote_count: Option<u64>,
-    pub media_type: String, // movie, tv, or person
+    pub media_type: String,                   // movie, tv, or person
+    pub known_for_department: Option<String>, // person
+    pub known_for: Option<Vec<HashMap<String, serde_json::Value>>>, // person
 }
