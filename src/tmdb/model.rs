@@ -12,7 +12,9 @@ use crate::{
 #[derive(Debug, Clone)]
 pub(super) enum TmdbApi {
     DiscoverMovie,
+    DiscoverTv,
     PopularMovie,
+    PopularTv,
     TopRatedMovie,
     MovieDetail(u64),
     MovieCredits(u64),
@@ -33,7 +35,9 @@ impl TmdbApi {
     pub(super) fn get_path(self) -> String {
         match self {
             TmdbApi::DiscoverMovie => "/3/discover/movie".to_string(),
+            TmdbApi::DiscoverTv => "/3/discover/tv".to_string(),
             TmdbApi::PopularMovie => "/3/movie/popular".to_string(),
+            TmdbApi::PopularTv => "/3/tv/popular".to_string(),
             TmdbApi::TopRatedMovie => "/3/movie/top_rated".to_string(),
             TmdbApi::MovieDetail(movie_id) => format!("/3/movie/{movie_id}"),
             TmdbApi::MovieCredits(movie_id) => format!("/3/movie/{movie_id}/credits"),
@@ -132,11 +136,7 @@ impl TmdbApi {
 
         match ApiCache::create(pool, &new_cache).await {
             Ok(_) => Ok(data),
-            Err(err) => {
-                eprintln!("Error in create_cache: {url}");
-                eprintln!("Error in create_cache: {err}");
-                Ok(data)
-            }
+            Err(err) => Err(Box::new(err)),
         }
     }
 }

@@ -4,4 +4,4 @@ mod query;
 
 pub(crate) use movie::Movie;
 pub(crate) use movie_detail::MovieDetail;
-pub(crate) use query::{DiscoverMovieQuery, MovieDetailQuery, MovieListQuery, SearchMovieQuery};
+pub(crate) use query::{MovieDetailQuery, SearchMovieQuery};
