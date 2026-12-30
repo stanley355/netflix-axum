@@ -12,7 +12,9 @@ use crate::{
 #[derive(Debug, Clone)]
 pub(super) enum TmdbApi {
     DiscoverMovie,
+    DiscoverTv,
     PopularMovie,
+    PopularTv,
     TopRatedMovie,
     MovieDetail(u64),
     MovieCredits(u64),
@@ -22,15 +24,20 @@ pub(super) enum TmdbApi {
     TrendingMovie(String),
     TrendingTv(String),
     SearchMovie,
-    PersonDetail(String),
-    TvDetail(String),
+    SearchMulti,
+    PersonDetail(u64),
+    TvDetail(u64),
+    TvSeasonDetail(u64, u64),
+    TvEpisodeDetail(u64, u64, u64),
 }
 
 impl TmdbApi {
     pub(super) fn get_path(self) -> String {
         match self {
             TmdbApi::DiscoverMovie => "/3/discover/movie".to_string(),
+            TmdbApi::DiscoverTv => "/3/discover/tv".to_string(),
             TmdbApi::PopularMovie => "/3/movie/popular".to_string(),
+            TmdbApi::PopularTv => "/3/tv/popular".to_string(),
             TmdbApi::TopRatedMovie => "/3/movie/top_rated".to_string(),
             TmdbApi::MovieDetail(movie_id) => format!("/3/movie/{movie_id}"),
             TmdbApi::MovieCredits(movie_id) => format!("/3/movie/{movie_id}/credits"),
@@ -42,8 +49,15 @@ impl TmdbApi {
             TmdbApi::TrendingMovie(time_window) => format!("/3/trending/movie/{time_window}"),
             TmdbApi::TrendingTv(time_window) => format!("/3/trending/tv/{time_window}"),
             TmdbApi::SearchMovie => "/3/search/movie".to_string(),
+            TmdbApi::SearchMulti => "/3/search/multi".to_string(),
             TmdbApi::PersonDetail(person_id) => format!("/3/person/{person_id}"),
             TmdbApi::TvDetail(series_id) => format!("/3/tv/{series_id}"),
+            TmdbApi::TvSeasonDetail(series_id, season_number) => {
+                format!("/3/tv/{series_id}/season/{season_number}")
+            }
+            TmdbApi::TvEpisodeDetail(series_id, season_number, episode_number) => {
+                format!("/3/tv/{series_id}/season/{season_number}/episode/{episode_number}")
+            }
         }
     }
 
@@ -122,11 +136,7 @@ impl TmdbApi {
 
         match ApiCache::create(pool, &new_cache).await {
             Ok(_) => Ok(data),
-            Err(err) => {
-                eprintln!("Error in create_cache: {url}");
-                eprintln!("Error in create_cache: {err}");
-                Ok(data)
-            }
+            Err(err) => Err(Box::new(err)),
         }
     }
 }
