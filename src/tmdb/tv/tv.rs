@@ -31,7 +31,7 @@ pub struct TvSeriesDetail {
     pub id: u64,
     pub in_production: bool,
     pub languages: Vec<String>,
-    pub last_air_date: String,
+    pub last_air_date: Option<String>,
     pub last_episode_to_air: Option<TvEpisode>,
     pub name: String,
     pub next_episode_to_air: Option<TvEpisode>,
