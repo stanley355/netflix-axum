@@ -1,4 +1,5 @@
 use chrono::{Duration, NaiveDateTime, Utc};
+use diesel::pg::upsert::{excluded, on_constraint};
 use diesel::prelude::*;
 use diesel_async::RunQueryDsl;
 
@@ -51,6 +52,12 @@ impl ApiCache {
 
         diesel::insert_into(api_caches::table)
             .values(new_cache)
+            .on_conflict(on_constraint("uniq_api_caches_key"))
+            .do_update()
+            .set((
+                api_caches::url.eq(excluded(api_caches::url)),
+                api_caches::json_data.eq(excluded(api_caches::json_data)),
+            ))
             .get_result(&mut conn)
             .await
     }
